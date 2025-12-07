@@ -1,6 +1,6 @@
 import Link from 'next/link'
-import Image from 'next/image'
 import { Product } from '@/lib/types'
+import { ProductImageGallery } from '@/components/product-image-gallery'
 
 async function getProduct(id: string): Promise<Product> {
   const res = await fetch(`https://dummyjson.com/products/${id}`)
@@ -42,37 +42,11 @@ export default async function ProductPage({ params }: Props) {
 
         <div className='grid gap-12 lg:grid-cols-2'>
           {/* Image Gallery */}
-          <div className='space-y-4'>
-            <div className='bg-muted/30 border-border/50 relative aspect-square overflow-hidden rounded-2xl border'>
-              <Image
-                src={product.images[0] || product.thumbnail}
-                alt={product.title}
-                fill
-                className='object-cover'
-                sizes='(max-width: 1024px) 100vw, 50vw'
-                priority
-              />
-            </div>
-
-            {product.images.length > 1 && (
-              <div className='grid grid-cols-4 gap-3'>
-                {product.images.slice(0, 4).map((image, index) => (
-                  <div
-                    key={index}
-                    className='bg-muted/30 border-border/50 hover:border-primary/50 relative aspect-square cursor-pointer overflow-hidden rounded-xl border transition-colors'
-                  >
-                    <Image
-                      src={image}
-                      alt={`${product.title} ${index + 1}`}
-                      fill
-                      className='object-cover'
-                      sizes='(max-width: 1024px) 25vw, 12.5vw'
-                    />
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          <ProductImageGallery
+            images={product.images}
+            thumbnail={product.thumbnail}
+            title={product.title}
+          />
 
           {/* Product Info */}
           <div className='flex flex-col'>
