@@ -26,7 +26,7 @@ export default async function CategoryPage({ params }: Props) {
       <div className='container max-w-7xl'>
         <div className='mb-8'>
           <Link
-            href='/'
+            href='/categories'
             className='text-muted-foreground hover:text-foreground inline-flex items-center gap-2 text-sm transition-colors'
           >
             <svg
