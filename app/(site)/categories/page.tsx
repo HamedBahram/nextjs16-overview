@@ -1,8 +1,11 @@
 import Link from 'next/link'
+import { cacheLife } from 'next/cache'
 import { Category } from '@/lib/types'
 import { getCategoryEmoji } from '@/lib/utils'
 
 async function getCategories(): Promise<Category[]> {
+  'use cache'
+  cacheLife('weeks')
   const res = await fetch('https://dummyjson.com/products/categories')
   return await res.json()
 }

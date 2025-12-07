@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { Suspense } from 'react'
 import { Product } from '@/lib/types'
 import { ProductImageGallery } from '@/components/product-image-gallery'
 
@@ -11,224 +12,264 @@ type Props = {
   params: Promise<{ id: string }>
 }
 
-export default async function ProductPage({ params }: Props) {
+function ProductSkeleton() {
+  return (
+    <>
+      <div className='mb-8'>
+        <div className='bg-muted h-5 w-32 animate-pulse rounded' />
+      </div>
+      <div className='grid gap-12 lg:grid-cols-2'>
+        {/* Image skeleton */}
+        <div className='space-y-4'>
+          <div className='bg-muted aspect-square w-full animate-pulse rounded-xl' />
+          <div className='flex gap-2'>
+            {[...Array(4)].map((_, i) => (
+              <div
+                key={i}
+                className='bg-muted h-20 w-20 animate-pulse rounded-lg'
+              />
+            ))}
+          </div>
+        </div>
+        {/* Info skeleton */}
+        <div className='flex flex-col gap-4'>
+          <div className='bg-muted h-4 w-24 animate-pulse rounded' />
+          <div className='bg-muted h-8 w-3/4 animate-pulse rounded' />
+          <div className='bg-muted h-6 w-32 animate-pulse rounded' />
+          <div className='bg-muted h-10 w-28 animate-pulse rounded' />
+          <div className='bg-muted h-24 w-full animate-pulse rounded' />
+        </div>
+      </div>
+    </>
+  )
+}
+
+async function ProductContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const product = await getProduct(id)
 
   return (
+    <>
+      <div className='mb-8'>
+        <Link
+          href={`/category/${product.category}`}
+          className='text-muted-foreground hover:text-foreground inline-flex items-center gap-2 text-sm transition-colors'
+        >
+          <svg
+            className='h-4 w-4'
+            fill='none'
+            viewBox='0 0 24 24'
+            stroke='currentColor'
+          >
+            <path
+              strokeLinecap='round'
+              strokeLinejoin='round'
+              strokeWidth={2}
+              d='M15 19l-7-7 7-7'
+            />
+          </svg>
+          Back to {product.category.split('-').join(' ')}
+        </Link>
+      </div>
+
+      <div className='grid gap-12 lg:grid-cols-2'>
+        {/* Image Gallery */}
+        <ProductImageGallery
+          images={product.images}
+          thumbnail={product.thumbnail}
+          title={product.title}
+        />
+
+        {/* Product Info */}
+        <div className='flex flex-col'>
+          {product.brand && (
+            <span className='text-muted-foreground mb-2 text-sm font-medium tracking-wider uppercase'>
+              {product.brand}
+            </span>
+          )}
+
+          <h1 className='text-foreground text-3xl font-bold tracking-tight'>
+            {product.title}
+          </h1>
+
+          <div className='mt-4 flex items-center gap-3'>
+            <div className='flex items-center'>
+              {[...Array(5)].map((_, i) => (
+                <svg
+                  key={i}
+                  className={`h-5 w-5 ${
+                    i < Math.floor(product.rating)
+                      ? 'text-amber-400'
+                      : 'text-muted'
+                  }`}
+                  fill='currentColor'
+                  viewBox='0 0 20 20'
+                >
+                  <path d='M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z' />
+                </svg>
+              ))}
+            </div>
+            <span className='text-muted-foreground'>
+              {product.rating.toFixed(1)} ({product.reviews.length} reviews)
+            </span>
+          </div>
+
+          <div className='mt-6'>
+            <span className='text-foreground text-4xl font-bold'>
+              ${product.price.toFixed(2)}
+            </span>
+          </div>
+
+          <p className='text-muted-foreground mt-6 text-lg leading-relaxed'>
+            {product.description}
+          </p>
+
+          <div className='mt-6 flex flex-wrap gap-2'>
+            {product.tags.map(tag => (
+              <span
+                key={tag}
+                className='bg-primary/10 text-primary rounded-full px-3 py-1 text-sm font-medium'
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+
+          <div className='border-border/50 mt-8 grid grid-cols-2 gap-4 rounded-xl border p-4'>
+            <div>
+              <span className='text-muted-foreground text-sm'>SKU</span>
+              <p className='text-foreground font-medium'>{product.sku}</p>
+            </div>
+            <div>
+              <span className='text-muted-foreground text-sm'>Stock</span>
+              <p className='text-foreground font-medium'>
+                {product.stock} units
+              </p>
+            </div>
+            <div>
+              <span className='text-muted-foreground text-sm'>Min Order</span>
+              <p className='text-foreground font-medium'>
+                {product.minimumOrderQuantity} units
+              </p>
+            </div>
+            <div>
+              <span className='text-muted-foreground text-sm'>Weight</span>
+              <p className='text-foreground font-medium'>{product.weight} kg</p>
+            </div>
+          </div>
+
+          <div className='border-border/50 mt-4 space-y-3 rounded-xl border p-4'>
+            <div className='flex items-center gap-3'>
+              <svg
+                className='text-primary h-5 w-5'
+                fill='none'
+                viewBox='0 0 24 24'
+                stroke='currentColor'
+              >
+                <path
+                  strokeLinecap='round'
+                  strokeLinejoin='round'
+                  strokeWidth={2}
+                  d='M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4'
+                />
+              </svg>
+              <span className='text-foreground'>
+                {product.shippingInformation}
+              </span>
+            </div>
+            <div className='flex items-center gap-3'>
+              <svg
+                className='text-primary h-5 w-5'
+                fill='none'
+                viewBox='0 0 24 24'
+                stroke='currentColor'
+              >
+                <path
+                  strokeLinecap='round'
+                  strokeLinejoin='round'
+                  strokeWidth={2}
+                  d='M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'
+                />
+              </svg>
+              <span className='text-foreground'>
+                {product.warrantyInformation}
+              </span>
+            </div>
+            <div className='flex items-center gap-3'>
+              <svg
+                className='text-primary h-5 w-5'
+                fill='none'
+                viewBox='0 0 24 24'
+                stroke='currentColor'
+              >
+                <path
+                  strokeLinecap='round'
+                  strokeLinejoin='round'
+                  strokeWidth={2}
+                  d='M16 15v-1a4 4 0 00-4-4H8m0 0l3 3m-3-3l3-3m9 14V5a2 2 0 00-2-2H6a2 2 0 00-2 2v16l4-2 4 2 4-2 4 2z'
+                />
+              </svg>
+              <span className='text-foreground'>{product.returnPolicy}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Reviews Section */}
+      {product.reviews.length > 0 && (
+        <div className='mt-16'>
+          <h2 className='text-foreground text-2xl font-bold'>
+            Customer Reviews
+          </h2>
+          <div className='mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3'>
+            {product.reviews.map((review, index) => (
+              <div
+                key={index}
+                className='border-border/50 bg-card rounded-xl border p-5'
+              >
+                <div className='flex items-center justify-between'>
+                  <span className='text-foreground font-semibold'>
+                    {review.reviewerName}
+                  </span>
+                  <div className='flex items-center'>
+                    {[...Array(5)].map((_, i) => (
+                      <svg
+                        key={i}
+                        className={`h-4 w-4 ${
+                          i < review.rating ? 'text-amber-400' : 'text-muted'
+                        }`}
+                        fill='currentColor'
+                        viewBox='0 0 20 20'
+                      >
+                        <path d='M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z' />
+                      </svg>
+                    ))}
+                  </div>
+                </div>
+                <p className='text-muted-foreground mt-3'>{review.comment}</p>
+                <p className='text-muted-foreground mt-3 text-sm'>
+                  {new Date(review.date).toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                  })}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
+
+export default function ProductPage({ params }: Props) {
+  return (
     <section className='py-24'>
       <div className='container max-w-7xl'>
-        <div className='mb-8'>
-          <Link
-            href={`/category/${product.category}`}
-            className='text-muted-foreground hover:text-foreground inline-flex items-center gap-2 text-sm transition-colors'
-          >
-            <svg
-              className='h-4 w-4'
-              fill='none'
-              viewBox='0 0 24 24'
-              stroke='currentColor'
-            >
-              <path
-                strokeLinecap='round'
-                strokeLinejoin='round'
-                strokeWidth={2}
-                d='M15 19l-7-7 7-7'
-              />
-            </svg>
-            Back to {product.category.split('-').join(' ')}
-          </Link>
-        </div>
-
-        <div className='grid gap-12 lg:grid-cols-2'>
-          {/* Image Gallery */}
-          <ProductImageGallery
-            images={product.images}
-            thumbnail={product.thumbnail}
-            title={product.title}
-          />
-
-          {/* Product Info */}
-          <div className='flex flex-col'>
-            {product.brand && (
-              <span className='text-muted-foreground mb-2 text-sm font-medium tracking-wider uppercase'>
-                {product.brand}
-              </span>
-            )}
-
-            <h1 className='text-foreground text-3xl font-bold tracking-tight'>
-              {product.title}
-            </h1>
-
-            <div className='mt-4 flex items-center gap-3'>
-              <div className='flex items-center'>
-                {[...Array(5)].map((_, i) => (
-                  <svg
-                    key={i}
-                    className={`h-5 w-5 ${
-                      i < Math.floor(product.rating)
-                        ? 'text-amber-400'
-                        : 'text-muted'
-                    }`}
-                    fill='currentColor'
-                    viewBox='0 0 20 20'
-                  >
-                    <path d='M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z' />
-                  </svg>
-                ))}
-              </div>
-              <span className='text-muted-foreground'>
-                {product.rating.toFixed(1)} ({product.reviews.length} reviews)
-              </span>
-            </div>
-
-            <div className='mt-6'>
-              <span className='text-foreground text-4xl font-bold'>
-                ${product.price.toFixed(2)}
-              </span>
-            </div>
-
-            <p className='text-muted-foreground mt-6 text-lg leading-relaxed'>
-              {product.description}
-            </p>
-
-            <div className='mt-6 flex flex-wrap gap-2'>
-              {product.tags.map(tag => (
-                <span
-                  key={tag}
-                  className='bg-primary/10 text-primary rounded-full px-3 py-1 text-sm font-medium'
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
-
-            <div className='border-border/50 mt-8 grid grid-cols-2 gap-4 rounded-xl border p-4'>
-              <div>
-                <span className='text-muted-foreground text-sm'>SKU</span>
-                <p className='text-foreground font-medium'>{product.sku}</p>
-              </div>
-              <div>
-                <span className='text-muted-foreground text-sm'>Stock</span>
-                <p className='text-foreground font-medium'>
-                  {product.stock} units
-                </p>
-              </div>
-              <div>
-                <span className='text-muted-foreground text-sm'>Min Order</span>
-                <p className='text-foreground font-medium'>
-                  {product.minimumOrderQuantity} units
-                </p>
-              </div>
-              <div>
-                <span className='text-muted-foreground text-sm'>Weight</span>
-                <p className='text-foreground font-medium'>
-                  {product.weight} kg
-                </p>
-              </div>
-            </div>
-
-            <div className='border-border/50 mt-4 space-y-3 rounded-xl border p-4'>
-              <div className='flex items-center gap-3'>
-                <svg
-                  className='text-primary h-5 w-5'
-                  fill='none'
-                  viewBox='0 0 24 24'
-                  stroke='currentColor'
-                >
-                  <path
-                    strokeLinecap='round'
-                    strokeLinejoin='round'
-                    strokeWidth={2}
-                    d='M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4'
-                  />
-                </svg>
-                <span className='text-foreground'>
-                  {product.shippingInformation}
-                </span>
-              </div>
-              <div className='flex items-center gap-3'>
-                <svg
-                  className='text-primary h-5 w-5'
-                  fill='none'
-                  viewBox='0 0 24 24'
-                  stroke='currentColor'
-                >
-                  <path
-                    strokeLinecap='round'
-                    strokeLinejoin='round'
-                    strokeWidth={2}
-                    d='M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'
-                  />
-                </svg>
-                <span className='text-foreground'>
-                  {product.warrantyInformation}
-                </span>
-              </div>
-              <div className='flex items-center gap-3'>
-                <svg
-                  className='text-primary h-5 w-5'
-                  fill='none'
-                  viewBox='0 0 24 24'
-                  stroke='currentColor'
-                >
-                  <path
-                    strokeLinecap='round'
-                    strokeLinejoin='round'
-                    strokeWidth={2}
-                    d='M16 15v-1a4 4 0 00-4-4H8m0 0l3 3m-3-3l3-3m9 14V5a2 2 0 00-2-2H6a2 2 0 00-2 2v16l4-2 4 2 4-2 4 2z'
-                  />
-                </svg>
-                <span className='text-foreground'>{product.returnPolicy}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Reviews Section */}
-        {product.reviews.length > 0 && (
-          <div className='mt-16'>
-            <h2 className='text-foreground text-2xl font-bold'>
-              Customer Reviews
-            </h2>
-            <div className='mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3'>
-              {product.reviews.map((review, index) => (
-                <div
-                  key={index}
-                  className='border-border/50 bg-card rounded-xl border p-5'
-                >
-                  <div className='flex items-center justify-between'>
-                    <span className='text-foreground font-semibold'>
-                      {review.reviewerName}
-                    </span>
-                    <div className='flex items-center'>
-                      {[...Array(5)].map((_, i) => (
-                        <svg
-                          key={i}
-                          className={`h-4 w-4 ${
-                            i < review.rating ? 'text-amber-400' : 'text-muted'
-                          }`}
-                          fill='currentColor'
-                          viewBox='0 0 20 20'
-                        >
-                          <path d='M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z' />
-                        </svg>
-                      ))}
-                    </div>
-                  </div>
-                  <p className='text-muted-foreground mt-3'>{review.comment}</p>
-                  <p className='text-muted-foreground mt-3 text-sm'>
-                    {new Date(review.date).toLocaleDateString('en-US', {
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric',
-                    })}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        <Suspense fallback={<ProductSkeleton />}>
+          <ProductContent params={params} />
+        </Suspense>
       </div>
     </section>
   )

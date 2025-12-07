@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { cacheLife } from 'next/cache'
 import { ProductsResponse } from '@/lib/types'
 
 import { ProductCard } from '@/components/product-card'
@@ -12,7 +13,15 @@ type Props = {
   params: Promise<{ slug: string }>
 }
 
+export async function generateStaticParams() {
+  const res = await fetch('https://dummyjson.com/products/categories')
+  const categories: { slug: string }[] = await res.json()
+  return categories.map(category => ({ slug: category.slug }))
+}
+
 export default async function CategoryPage({ params }: Props) {
+  'use cache'
+  cacheLife('weeks')
   const { slug } = await params
   const { products, total } = await getProducts(slug)
 
