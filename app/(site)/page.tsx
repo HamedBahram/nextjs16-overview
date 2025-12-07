@@ -1,20 +1,54 @@
 import Link from 'next/link'
+import { Suspense } from 'react'
 import { getCategoryEmoji } from '@/lib/utils'
 import { Category, Product } from '@/lib/types'
 
 import { ProductCard } from '@/components/product-card'
 
 async function getCategories(): Promise<Category[]> {
+  'use cache'
   const res = await fetch('https://dummyjson.com/products/categories')
   return await res.json()
 }
 
+// Dynamic data fetching - no cache, fresh on every request
 async function getFeaturedProducts(): Promise<Product[]> {
   const res = await fetch(
     'https://dummyjson.com/products?limit=8&sortBy=rating&order=desc'
   )
   const data = await res.json()
   return data.products
+}
+
+// Dynamic component for featured products - fetches fresh data on each request
+async function FeaturedProducts() {
+  const featuredProducts = await getFeaturedProducts()
+
+  return (
+    <div className='grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4'>
+      {featuredProducts.map(product => (
+        <ProductCard key={product.id} product={product} />
+      ))}
+    </div>
+  )
+}
+
+// Loading skeleton for streaming
+function FeaturedProductsSkeleton() {
+  return (
+    <div className='grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4'>
+      {Array.from({ length: 8 }).map((_, i) => (
+        <div
+          key={i}
+          className='border-border/50 animate-pulse rounded-2xl border p-4'
+        >
+          <div className='bg-muted aspect-square rounded-xl' />
+          <div className='bg-muted mt-4 h-4 w-3/4 rounded' />
+          <div className='bg-muted mt-2 h-4 w-1/2 rounded' />
+        </div>
+      ))}
+    </div>
+  )
 }
 
 const highlights = [
@@ -41,10 +75,8 @@ const highlights = [
 ]
 
 export default async function Home() {
-  const [categories, featuredProducts] = await Promise.all([
-    getCategories(),
-    getFeaturedProducts(),
-  ])
+  // Categories are cached (static), featured products are dynamic (streamed)
+  const categories = await getCategories()
 
   return (
     <>
@@ -180,7 +212,7 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* Featured Products */}
+      {/* Featured Products - Dynamic with Suspense streaming */}
       <section id='featured' className='bg-muted/30 py-20'>
         <div className='container max-w-7xl'>
           <div className='mb-10 flex items-end justify-between'>
@@ -194,11 +226,9 @@ export default async function Home() {
             </div>
           </div>
 
-          <div className='grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4'>
-            {featuredProducts.map(product => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
+          <Suspense fallback={<FeaturedProductsSkeleton />}>
+            <FeaturedProducts />
+          </Suspense>
         </div>
       </section>
 

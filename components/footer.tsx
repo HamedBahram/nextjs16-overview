@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { Suspense } from 'react'
+import { Year } from '@/components/year'
 
 const shopLinks = [
   { href: '/category/beauty', label: 'Beauty' },
@@ -98,7 +100,11 @@ export default function Footer() {
         {/* Bottom */}
         <div className='border-border/50 mt-12 flex flex-col items-center justify-between gap-4 border-t pt-8 sm:flex-row'>
           <p className='text-muted-foreground text-sm'>
-            &copy; {new Date().getFullYear()} Curio. All rights reserved.
+            &copy;{' '}
+            <Suspense>
+              <Year />
+            </Suspense>{' '}
+            Curio. All rights reserved.
           </p>
           <p className='text-muted-foreground text-sm'>
             Template by{' '}
